@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Four Months with You</title>
+<meta name="claude:search" content="A cute romantic four-month anniversary page. It shows how long two people have been together in days, hours and minutes, an envelope that opens a love letter, and a glowing Christmas tree with 27 yellow lights counting down to 27 December, with a gift and a second letter appearing on 24 December. Works on phones.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14183a">
+<link rel="icon" href="Anniversary Images/tomato.png" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Mali:wght@400;600&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Delius&display=swap" rel="stylesheet">
+
+<!-- ======================================================================
+     FILE MAP
+       1. STYLES   – colours first, then one block per part of the page
+       2. HTML     – heading, tree (SVG), letter popup, date preview
+       3. SCRIPT   – CONFIG (edit this!), then small, single-purpose functions
+     ====================================================================== -->
+
+<style>
+/* ======================================================================
+   1. STYLES
+   ====================================================================== */
+
+/* ---------- 1a. Colours and page basics ---------- */
+:root{
+  --sky-top:#2a2f6b;   --sky-bottom:#14183a;
+  --text:#fff6e8;      --text-soft:#c9cdf5;
+  --leaf:#2f8f6b;      --leaf-light:#3aa57d;
+  --bulb-off:#4a5090;  --gold:#ffd36b;   --wire:#ffe08a;
+  --snow:#f4f7ff;
+  --paper:#fff8ea;     --paper-text:#5a3b3b;   --button:#ff8fab;
+
+  box-sizing:border-box;
+  /* keeps content clear of the iPhone notch and the home bar */
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --sky-top:#20245a; --sky-bottom:#0d1030; }
+}
+:root[data-theme="dark"]{ --sky-top:#20245a; --sky-bottom:#0d1030; }
+
+*,*::before,*::after{ box-sizing:inherit; }
+html{ height:100%; scroll-padding-top:env(safe-area-inset-top,0px); }
+body{
+  margin:0; min-height:100%;
+  background:var(--sky-bottom);
+  color:var(--text);
+  font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  overflow-x:hidden;
+  -webkit-text-size-adjust:100%;
+}
+/* the night-sky gradient lives on its own fixed layer, so it always fills the screen
+   and never repeats when the page is taller than the phone */
+body::after{
+  content:""; position:fixed; inset:0; z-index:-1;
+  background:linear-gradient(180deg,var(--sky-top),var(--sky-bottom));
+}
+/* paints the area behind the phone's status bar */
+body::before{
+  content:""; position:fixed; inset:0 0 auto; z-index:10;
+  height:env(safe-area-inset-top,0px); background:var(--sky-top);
+}
+main{ position:relative; z-index:1; max-width:520px; margin:0 auto; padding:22px 18px 28px; text-align:center; }
+
+/* ---------- 1b. Heading and countdown text ---------- */
+h1{
+  margin:6px 0 4px;
+  font-family:"Nunito",sans-serif; font-weight:700;
+  font-size:clamp(26px,8vw,38px); line-height:1.2;
+}
+
+/* ---------- 1b-2. Anniversary header, "together" counter, envelope ---------- */
+.eyebrow{ margin:0; color:var(--gold); font-weight:800; font-size:13px; letter-spacing:.16em; text-transform:uppercase; }
+.together{ display:flex; justify-content:center; gap:10px; margin:16px 0 8px; }
+.unit{
+  min-width:84px; padding:10px 8px 8px; border-radius:16px;
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,224,138,.25);
+}
+.unit span{ display:block; color:var(--gold); font-weight:800; font-size:clamp(26px,8vw,34px); line-height:1.1; font-variant-numeric:tabular-nums; }
+.unit small{ color:var(--text-soft); font-size:13px; }
+
+/* square photo under the counter */
+.photo{
+  position:relative; width:min(72%,300px); aspect-ratio:1 / 1; margin:18px auto 0;
+  border:2px solid var(--paper); border-radius:20px; overflow:hidden;
+  background:rgba(255,255,255,.08); box-shadow:0 10px 30px rgba(0,0,0,.35);
+  transform:rotate(-2deg);
+}
+.photo img{ display:block; width:100%; height:100%; object-fit:cover; }
+.photo-empty{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:var(--gold); font-size:44px; }
+.photo-empty small{ font-size:14px; color:var(--text-soft); }
+
+.envelope{
+  display:block; margin:18px auto 0; padding:8px 14px; border:0; background:none;
+  color:var(--text); font:800 16px "Nunito",sans-serif; cursor:pointer;
+}
+.envelope svg{ width:120px; margin:0 auto 4px; overflow:visible; }
+.envelope .flap{ transition:transform .5s ease; transform-box:fill-box; transform-origin:50% 0; }
+.envelope.open .flap{ transform:scaleY(-1); }
+.envelope:focus-visible{ outline:3px solid #fff; outline-offset:2px; border-radius:14px; }
+
+.tree-section{ margin-top:34px; padding-top:22px; border-top:1px dashed rgba(255,224,138,.25); }
+.wait-text{ margin:14px 0 0; color:var(--gold); font-weight:700; font-size:clamp(17px,5vw,20px); }
+.countdown{
+  min-height:1.3em; margin:4px 0 0; color:var(--gold);
+  font-family:"Nunito",sans-serif; font-size:clamp(22px,6.5vw,30px); font-weight:700;
+}
+
+/* ---------- 1c. The tree (SVG) ---------- */
+.scene{ position:relative; max-width:400px; margin:6px auto 0; }
+svg{ display:block; width:100%; height:auto; overflow:visible; }
+
+.ground{ fill:var(--snow); }
+.trunk{ fill:#9a6a4b; }
+.tier{ fill:var(--leaf); stroke:var(--leaf); stroke-width:14; stroke-linejoin:round; }  /* thick round stroke = soft, cute corners */
+.tier.light{ fill:var(--leaf-light); stroke:var(--leaf-light); }
+
+.star{ fill:var(--bulb-off); transition:fill .6s; }
+.star.on{ fill:var(--gold); filter:drop-shadow(0 0 10px var(--gold)); animation:twinkle 2s ease-in-out infinite; }
+
+/* ---------- 1d. The lights ----------
+   Each light is a group:  <g class="b">  (gets "on" and/or "today")
+     ├─ line.stem         thin wire from the garland to the light
+     └─ g.fx              the part that glows and animates
+          ├─ circle.halo  soft glow behind the light
+          ├─ circle.ring  white ring that ripples on today's light
+          ├─ .cap         tiny metal cap (globes and drops only)
+          ├─ .shape       the light itself (globe, drop, heart or star)
+          └─ text.num     the day number
+*/
+.wire{ fill:none; stroke:var(--wire); stroke-opacity:.6; stroke-width:1.8; stroke-linecap:round; }
+.pin{ fill:var(--wire); }
+.stem{ stroke:var(--wire); stroke-opacity:.7; stroke-width:1.5; }
+.cap{ fill:#caa24a; }
+.fx{ transform-box:fill-box; transform-origin:center; }
+.shape{ fill:var(--bulb-off); stroke:#9aa1ee; stroke-opacity:.5; stroke-width:1; transition:fill .6s; }
+.halo{ fill:var(--c); opacity:0; transition:opacity .6s; }
+.ring{ fill:none; stroke:#fff; stroke-width:2; opacity:0; transform-box:fill-box; transform-origin:center; }
+.num{ fill:#e4e6ff; font:800 9px "Nunito",sans-serif; text-anchor:middle; pointer-events:none; }
+
+/* lit light (the day has arrived) */
+.b.on .shape{ fill:var(--c); stroke:#fff; stroke-opacity:.85; filter:drop-shadow(0 0 7px var(--c)); }
+.b.on .halo{ opacity:.3; }
+.b.on .fx{ animation:twinkle 2.6s ease-in-out infinite; animation-delay:var(--d); }
+.b.on .num{ fill:#3b2a2a; }
+
+/* today's light: brighter, bigger, pulsing, with a ripple ring */
+.b.today .shape{ fill:#fff3b8; stroke:#fff; stroke-opacity:1; filter:drop-shadow(0 0 10px #ffe27a) drop-shadow(0 0 20px var(--gold)); }
+.b.today .halo{ fill:#ffe27a; opacity:.6; }
+.b.today .ring{ opacity:.9; animation:ripple 1.8s ease-out infinite; }
+.b.today .fx{ animation:pulse 1.8s ease-in-out infinite; }
+
+@keyframes twinkle{ 0%,100%{opacity:1} 50%{opacity:.62} }
+@keyframes pulse{ 0%,100%{transform:scale(1)} 50%{transform:scale(1.35)} }
+@keyframes ripple{ 0%{transform:scale(.8);opacity:.9} 100%{transform:scale(1.7);opacity:0} }
+
+/* ---------- 1e. The gift ---------- */
+.gift{ cursor:pointer; outline:none; transform-box:fill-box; transform-origin:50% 100%; }
+.gift:focus-visible .box{ stroke:#fff; stroke-width:2; }
+.gift .lid{ transition:transform .5s ease; transform-box:fill-box; transform-origin:0 100%; }
+.gift.open .lid{ transform:translate(-4px,-14px) rotate(-18deg); }
+.gift:not(.open){ animation:gift-drop .8s cubic-bezier(.3,1.6,.5,1) both, gift-wiggle 3s 1.2s ease-in-out infinite; }
+.gift.open{ animation:gift-drop .8s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes gift-drop{ from{transform:translateY(-70px) scale(.6);opacity:0} to{transform:none;opacity:1} }
+@keyframes gift-wiggle{ 0%,86%,100%{transform:rotate(0)} 90%{transform:rotate(-5deg)} 94%{transform:rotate(5deg)} }
+
+/* ---------- 1f. Snow and floating hearts ---------- */
+.snow{ position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+.snow i{
+  position:absolute; top:-10px; width:var(--size); height:var(--size);
+  border-radius:50%; background:#fff; opacity:.8;
+  animation:snow-fall var(--time) linear infinite; animation-delay:var(--delay);
+}
+@keyframes snow-fall{ to{ transform:translate(var(--drift),105vh); } }
+
+.hearts{ position:fixed; inset:0; z-index:5; overflow:hidden; pointer-events:none; }
+.hearts span{ position:absolute; bottom:-30px; font-size:var(--size); animation:heart-rise var(--time) ease-in forwards; }
+@keyframes heart-rise{ to{ transform:translateY(-110vh) rotate(var(--spin)); opacity:0; } }
+
+/* ---------- 1g. Letter popup ---------- */
+.overlay{
+  position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center;
+  background:rgba(8,10,30,.72);
+  padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));
+}
+.overlay[hidden]{ display:none; }
+.letter{
+  width:100%; max-width:440px; height:auto; max-height:100%; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;   /* height follows the text; only scrolls if it is longer than the screen */
+ 
+  padding:26px 24px 20px; border-radius:18px; text-align:left;
+  background:var(--paper); color:var(--paper-text);
+  font-family:"Nunito",cursive,sans-serif; font-size:16px; line-height:1.65;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+  animation:letter-in .5s ease both;
+}
+.letter p{ margin:0 0 12px; }
+.letter .signoff{ margin-top:16px; text-align:left; color:#a04056; }
+@keyframes letter-in{ from{transform:translateY(24px) scale(.96);opacity:0} to{transform:none;opacity:1} }
+
+.btn{
+  display:block; min-height:44px; margin:14px auto 0; padding:12px 24px;
+  border:0; border-radius:999px; background:var(--button); color:#4a1630;
+  font:800 16px "Nunito",sans-serif; cursor:pointer;
+}
+
+/* ---------- 1h. Date preview (small, at the bottom) ---------- */
+.preview{ margin-top:26px; font-size:13px; color:var(--text-soft); }
+.preview[hidden]{ display:none; }
+.preview label{ display:inline-block; margin:4px 6px; }
+.preview input{ padding:6px; border:1px solid var(--bulb-off); border-radius:8px; background:var(--sky-bottom); color:var(--text); font:inherit; }
+.link-btn{ padding:8px; border:0; background:none; color:var(--text-soft); opacity:.55; font:inherit; text-decoration:underline; cursor:pointer; }
+
+/* ---------- 1i. Accessibility ---------- */
+.btn:focus-visible,.link-btn:focus-visible,.preview input:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+
+/* people who turned off motion on their phone get a calm, still page */
+@media (prefers-reduced-motion:reduce){
+  .snow,.hearts{ display:none; }
+  .b.on .fx,.b.today .fx,.b.today .ring,.star.on,.gift,.gift:not(.open),.letter{ animation:none; }
+}
+</style>
+</head>
+
+<body>
+<!-- ======================================================================
+     2. HTML
+     ====================================================================== -->
+
+<div class="snow" id="snow" aria-hidden="true"></div>
+<div class="hearts" id="hearts" aria-hidden="true"></div>
+
+<main>
+  <!-- ===== Anniversary header ===== -->
+  <header>
+    <p class="eyebrow">To my Travel Companion</p>
+    <h1>Four Months with You ♥</h1>
+
+    <div class="together" aria-label="Time together">
+      <div class="unit"><span id="togetherDays">0</span><small>days</small></div>
+      <div class="unit"><span id="togetherHours">0</span><small>hours</small></div>
+      <div class="unit"><span id="togetherMinutes">0</span><small>minutes</small></div>
+    </div>
+
+    <!-- our photo (square). To use a photo: put it in src="…" (see the note in the chat) -->
+    <div class="photo" id="photoFrame">
+      <img id="photo" src="Anniversary Images/tea.jpg" hidden>
+    </div>
+
+    <!-- the openable anniversary letter -->
+    <button class="envelope" id="openAnniversary" type="button" aria-label="Open letter">
+      <svg viewBox="0 0 120 90" aria-hidden="true">
+        <rect x="4" y="14" width="112" height="72" rx="8" fill="#fff8ea"/>
+        <path d="M4 86 L52 48 M116 86 L68 48" stroke="#e9d9b8" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <g class="flap">
+          <path d="M4 14 H116 L60 58 Z" fill="#ffe3b0" stroke="#f3cf8e" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M60 50 C48 42 51 33 56 34.5 C58.5 35.3 60 37 60 38.5 C60 37 61.5 35.3 64 34.5 C69 33 72 42 60 50Z" fill="#ff6f91"/>
+        </g>
+      </svg>
+      Open letter
+    </button>
+  </header>
+
+  <!-- ===== Christmas countdown ===== -->
+  <section class="tree-section">
+  <p class="wait-text" id="waitText">I can’t wait to see you in:</p>
+  <p class="countdown" id="countdown" aria-live="polite"></p>
+
+  <div class="scene">
+    <svg id="tree" viewBox="0 0 340 420" role="img" aria-label="A Christmas tree with 27 lights">
+      <ellipse class="ground" cx="170" cy="390" rx="160" ry="20"/>
+      <rect class="trunk" x="154" y="345" width="32" height="44" rx="5"/>
+
+      <!-- three tiers of branches, top to bottom -->
+      <path class="tier"       d="M170 70  L108 160 H232 Z"/>
+      <path class="tier light" d="M170 115 L75 255  H265 Z"/>
+      <path class="tier"       d="M170 175 L35 350  H305 Z"/>
+
+      <polygon id="star" class="star" points="170,30 177,50 197,50 181,62 187,82 170,70 153,82 159,62 143,50 163,50"/>
+
+      <g id="lights"></g>   <!-- filled in by buildLights() -->
+      <g id="giftSlot"></g> <!-- filled in by showGift() -->
+    </svg>
+  </div>
+  </section>
+<!-- date preview is off – uncomment the preview below to use it again-->
+<!--
+  <div class="preview">
+    <button class="link-btn" id="previewToggle" type="button">Preview a date</button>
+    <div id="previewBox" hidden>
+      <label>Pretend today is <input type="date" id="previewDate" min="2026-11-20" max="2026-12-31"></label>
+      <button class="link-btn" id="previewReset" type="button">Back to real date</button>
+    </div>
+  </div>
+-->
+</main>
+
+<!-- letter popup (shared by both letters; text is filled in from CONFIG.letters) -->
+<div class="overlay" id="overlay" hidden>
+  <div class="letter" id="letter" role="dialog" aria-modal="true" aria-labelledby="letterGreeting" tabindex="-1">
+    <div id="letterBody"></div>
+    <button class="btn" id="letterClose" type="button">Close the letter</button>
+  </div>
+</div>
+
+<script>
+/* ======================================================================
+   3. SCRIPT
+   ====================================================================== */
+(function () {
+  'use strict';
+
+  /* --------------------------------------------------------------------
+     3a. CONFIG – everything you might want to change is here
+     -------------------------------------------------------------------- */
+  const CONFIG = {
+    year: 2026,
+    totalLights: 27,        // one light per day, 1 Dec to 27 Dec
+    meetDay: 27,            // the day you meet Nodoka (December)
+    giftDay: 24,            // the day the gift appears under the tree
+
+    togetherSince: { year: 2026, month: 8, day: 15 },   // 15 August 2026 (month 1–12)
+
+    lightColour: '#ffd36b', // colour of every light
+
+    // Messages shown on the page
+    text: {
+      today:        'Today is the day!',
+      oneMoreSleep: '1 more day',
+      daysLeft:     (n) => n + ' more days',
+    },
+
+    /* The two letters. Each popup grows or shrinks to fit its text,
+       so you can write as much or as little as you like. */
+    letters: {
+      // Opens from the envelope at the top of the page
+      anniversary: {
+        paragraphs: [
+          'Nodoka,',
+          'Thank you so much for these beautiful 4 months together! 🫶🏻',
+          'Even though we didn’t get to see each other again this past month, I’m really happy that we can call on weekends. Since we can’t be physically together, every call with you means so much to me. That’s why I’m sorry I can’t call more often because of school.',
+          'As you’re leaving IPC on Wednesday, I’m so grateful to IPC for giving us the chance to meet and spend the most wonderful 3 weeks together. I’ll never forget all the moments we shared at IPC.',
+          'I can’t wait for you to come to Slovakia! I’m so happy that I’ll get to spend Christmas and New Year’s with you 🫶🏻',
+          'Until then, please be careful on your trips to Aarhus and Brussels, and send me a lot of photos!! 📸',
+        ],
+        signoff: 'Your travel companion,',
+        name: 'Misik',
+      },
+
+      // Opens from the gift under the tree (appears on 24 December)
+      gift: {
+        greeting: 'Merry Christmas Nodoka!! ⛄🎄🎁',
+        paragraphs: [
+          'Will be added later :D',
+        ],
+        signoff: 'Your travel companion,',
+        name: 'Misik',
+      },
+    },
+
+    /* The five garlands (strings of lights) on the tree, bottom to top.
+         y    – height of the wire's ends on the tree
+         half – how far the wire reaches left and right of the centre
+         sag  – how much the wire droops in the middle
+         n    – how many lights hang from it
+       The n values add up to totalLights. Lights are numbered from the
+       bottom garland upwards, zig-zagging left-to-right, then right-to-left. */
+    garlands: [
+      { y: 292, half: 84, sag: 20, n: 8 },
+      { y: 240, half: 78, sag: 20, n: 6 },
+      { y: 198, half: 52, sag: 18, n: 5 },
+      { y: 150, half: 46, sag: 16, n: 5 },
+      { y: 108, half: 22, sag: 10, n: 3 },
+    ],
+    treeCentreX: 170,
+  };
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+
+  /* The page remembers just two things */
+  const state = {
+    previewDate: null,  // 'YYYY-MM-DD' while previewing, otherwise null
+    lastKey: '',        // lets render() skip work when nothing changed
+  };
+
+  /* --------------------------------------------------------------------
+     3b. DATES – works out what day it is and how many lights should glow
+     -------------------------------------------------------------------- */
+  function getNow() {
+    return state.previewDate ? new Date(state.previewDate + 'T00:00:00') : new Date();
+  }
+
+  /* Returns:
+       litCount  – how many lights are on (0 before 1 Dec, 27 from 27 Dec on)
+       daysLeft  – days until the meeting day
+       inCountdown – true while the date is 1–27 Dec (so "today's light" exists) */
+  function getProgress() {
+    const now = getNow();
+    const year = now.getFullYear();
+    const month = now.getMonth();      // 0 = January, 11 = December
+    const date = now.getDate();
+
+    let litCount;
+    if (year < CONFIG.year || (year === CONFIG.year && month < 11)) litCount = 0;
+    else if (year > CONFIG.year) litCount = CONFIG.totalLights;
+    else litCount = Math.min(CONFIG.totalLights, date);
+
+    const startOfToday = new Date(year, month, date);
+    const meeting = new Date(CONFIG.year, 11, CONFIG.meetDay);
+    const daysLeft = Math.max(0, Math.round((meeting - startOfToday) / 86400000));
+
+    const inCountdown = year === CONFIG.year && month === 11 && date <= CONFIG.totalLights;
+    return { litCount, daysLeft, inCountdown };
+  }
+
+  /* --------------------------------------------------------------------
+     3c. SVG HELPERS
+     -------------------------------------------------------------------- */
+  function svg(tag, attributes) {
+    const element = document.createElementNS(SVG_NS, tag);
+    for (const name in attributes) element.setAttribute(name, attributes[name]);
+    return element;
+  }
+
+  function starPoints(outerRadius, innerRadius) {
+    const points = [];
+    for (let i = 0; i < 10; i++) {
+      const angle = -Math.PI / 2 + i * Math.PI / 5;
+      const radius = i % 2 ? innerRadius : outerRadius;
+      points.push((Math.cos(angle) * radius).toFixed(1) + ',' + (Math.sin(angle) * radius).toFixed(1));
+    }
+    return points.join(' ');
+  }
+
+  /* --------------------------------------------------------------------
+     3d. THE TREE LIGHTS
+     -------------------------------------------------------------------- */
+
+  /* The four light shapes, used in turn. Each is drawn around (0, 0).
+       top – where the stem attaches
+       cap – whether to draw the little metal cap */
+  const SHAPES = [
+    { top: -10, cap: true,  draw: () => svg('circle',  { r: 10, class: 'shape' }) },                               // globe
+    { top: -11, cap: true,  draw: () => svg('path',    { d: 'M0 -11 C12 -2 10 11 0 12 C-10 11 -12 -2 0 -11Z', class: 'shape' }) }, // drop
+    { top: -8,  cap: false, draw: () => svg('path',    { d: 'M0 9 C-12 1 -9 -9 -3.7 -8.2 C-1.2 -7.8 0 -5.8 0 -4.5 C0 -5.8 1.2 -7.8 3.7 -8.2 C9 -9 12 1 0 9Z', class: 'shape' }) }, // heart
+    { top: -11, cap: false, draw: () => svg('polygon', { points: starPoints(12, 5.2), class: 'shape' }) },          // star
+  ];
+
+  /* A point on a drooping wire (a quadratic curve), t goes from 0 to 1 */
+  function pointOnWire(t, startX, endX, y, controlY) {
+    const cx = CONFIG.treeCentreX;
+    const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    return { x: a * startX + b * cx + c * endX, y: a * y + b * controlY + c * y };
+  }
+
+  /* Draws one light and returns it */
+  function createLight(number, x, y, drop) {
+    const shape = SHAPES[(number - 1) % SHAPES.length];
+
+    const light = svg('g', { class: 'b', transform: 'translate(' + x.toFixed(1) + ' ' + (y + drop).toFixed(1) + ')' });
+    light.style.setProperty('--c', CONFIG.lightColour);
+    light.style.setProperty('--d', (((number - 1) % 7) * 0.35) + 's');   // staggers the twinkle
+
+    light.appendChild(svg('line', { x1: 0, y1: -drop, x2: 0, y2: shape.top, class: 'stem' }));
+
+    const fx = svg('g', { class: 'fx' });
+    fx.appendChild(svg('circle', { r: 19, class: 'halo' }));
+    fx.appendChild(svg('circle', { r: 16, class: 'ring' }));
+    if (shape.cap) fx.appendChild(svg('rect', { x: -3.2, y: shape.top - 3.5, width: 6.4, height: 4, rx: 1, class: 'cap' }));
+    fx.appendChild(shape.draw());
+
+    const label = svg('text', { y: 3.6, class: 'num' });
+    label.textContent = number;
+    fx.appendChild(label);
+
+    light.appendChild(fx);
+    return light;
+  }
+
+  /* Builds all garlands and lights. Returns the lights in day order,
+     so lights[0] is day 1 and lights[26] is day 27. */
+  function buildLights() {
+    const container = $('lights');
+    const wires = svg('g', {});    // wires first, so lights sit on top of them
+    const bulbs = svg('g', {});
+    container.appendChild(wires);
+    container.appendChild(bulbs);
+
+    const lights = [];
+    const cx = CONFIG.treeCentreX;
+
+    CONFIG.garlands.forEach((garland, garlandIndex) => {
+      const startX = cx - garland.half;
+      const endX = cx + garland.half;
+      const controlY = garland.y + 2 * garland.sag;
+
+      wires.appendChild(svg('path', { d: 'M' + startX + ' ' + garland.y + ' Q' + cx + ' ' + controlY + ' ' + endX + ' ' + garland.y, class: 'wire' }));
+      wires.appendChild(svg('circle', { cx: startX, cy: garland.y, r: 2.6, class: 'pin' }));
+      wires.appendChild(svg('circle', { cx: endX,   cy: garland.y, r: 2.6, class: 'pin' }));
+
+      for (let i = 0; i < garland.n; i++) {
+        let t = i / (garland.n - 1);
+        if (garlandIndex % 2 === 1) t = 1 - t;                       // every second garland runs right-to-left
+        const point = pointOnWire(t, startX, endX, garland.y, controlY);
+        const drop = i % 2 === 0 ? 16 : 25;                          // alternate lengths so neighbours don't touch
+
+        const light = createLight(lights.length + 1, point.x, point.y, drop);
+        bulbs.appendChild(light);
+        lights.push(light);
+      }
+    });
+    return lights;
+  }
+
+  /* --------------------------------------------------------------------
+     3e. GIFT AND LETTER
+     -------------------------------------------------------------------- */
+  let gift = null;
+
+  function showGift() {
+    if (gift) return;
+    gift = svg('g', { class: 'gift', tabindex: '0', role: 'button', 'aria-label': 'Open your gift, there is a letter inside' });
+    gift.innerHTML =
+      '<rect class="box" x="232" y="354" width="54" height="38" rx="5" fill="#ff6f91"/>' +
+      '<rect x="254" y="354" width="10" height="38" fill="#ffe08a"/>' +
+      '<g class="lid">' +
+        '<rect x="227" y="340" width="64" height="17" rx="5" fill="#ff8fab"/>' +
+        '<rect x="254" y="340" width="10" height="17" fill="#ffe08a"/>' +
+        '<path d="M259 340 C243 321 233 335 259 340 C285 335 275 321 259 340Z" fill="#ffe08a"/>' +
+      '</g>';
+    gift.addEventListener('click', () => openLetter('gift', gift));
+    gift.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLetter('gift', gift); }
+    });
+    $('giftSlot').appendChild(gift);
+  }
+
+  function hideGift() {
+    if (!gift) return;
+    gift.remove();
+    gift = null;
+  }
+
+  /* Puts the chosen letter's text into the popup */
+  function fillLetter(letterKey) {
+    const { greeting, paragraphs, signoff, name } = CONFIG.letters[letterKey];
+    const body = $('letterBody');
+    body.innerHTML = '';
+
+    const hello = document.createElement('p');
+    hello.id = 'letterGreeting';
+    hello.innerHTML = '<b></b>';
+    hello.firstChild.textContent = greeting;
+    body.appendChild(hello);
+
+    paragraphs.forEach((text) => {
+      const p = document.createElement('p');
+      p.textContent = text;
+      body.appendChild(p);
+    });
+
+    const sign = document.createElement('p');
+    sign.className = 'signoff';
+    sign.textContent = signoff;
+    sign.appendChild(document.createElement('br'));
+    sign.appendChild(document.createTextNode(name));
+    body.appendChild(sign);
+  }
+
+  /* letterKey: 'anniversary' or 'gift'.  opener: the envelope or gift that was tapped. */
+  let currentOpener = null;
+
+  function openLetter(letterKey, opener) {
+    currentOpener = opener;
+    fillLetter(letterKey);
+    opener.classList.add('open');                  // flap or lid opens first…
+    setTimeout(() => {                             // …then the letter appears
+      $('overlay').hidden = false;
+      $('letter').scrollTop = 0;
+      $('letter').focus();
+    }, 450);
+  }
+
+  function closeLetter() {
+    $('overlay').hidden = true;
+    if (currentOpener) { currentOpener.classList.remove('open'); currentOpener.focus(); }
+  }
+
+  /* --------------------------------------------------------------------
+     3f. EFFECTS – falling snow and floating hearts
+     -------------------------------------------------------------------- */
+  function startSnow(flakeCount) {
+    const snow = $('snow');
+    for (let i = 0; i < flakeCount; i++) {
+      const flake = document.createElement('i');
+      flake.style.left = (Math.random() * 100) + '%';
+      flake.style.setProperty('--size',  (2 + Math.random() * 4) + 'px');
+      flake.style.setProperty('--time',  (9 + Math.random() * 10) + 's');
+      flake.style.setProperty('--delay', (-Math.random() * 15) + 's');
+      flake.style.setProperty('--drift', (Math.random() * 60 - 30) + 'px');
+      snow.appendChild(flake);
+    }
+  }
+
+  function floatHearts() {
+    const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
+
+    const box = $('hearts');
+    const symbols = ['♥', '✨', '🎄', '💖'];
+    for (let i = 0; i < 22; i++) {
+      const item = document.createElement('span');
+      item.textContent = symbols[i % symbols.length];
+      item.style.left = (Math.random() * 100) + '%';
+      item.style.animationDelay = (Math.random() * 2.5) + 's';
+      item.style.setProperty('--size', (16 + Math.random() * 20) + 'px');
+      item.style.setProperty('--time', (4 + Math.random() * 4) + 's');
+      item.style.setProperty('--spin', (Math.random() * 60 - 30) + 'deg');
+      box.appendChild(item);
+    }
+    setTimeout(() => { box.innerHTML = ''; }, 10000);
+  }
+
+  /* --------------------------------------------------------------------
+     3g. RENDER – updates the whole page to match today's date
+     -------------------------------------------------------------------- */
+  let lights = [];
+
+  function updateLights(progress) {
+    lights.forEach((light, index) => {
+      const isLit = index < progress.litCount;
+      const isToday = isLit && progress.inCountdown && index === progress.litCount - 1;
+      light.setAttribute('class', 'b' + (isLit ? ' on' : '') + (isToday ? ' today' : ''));
+    });
+    $('star').setAttribute('class', 'star' + (progress.litCount >= CONFIG.totalLights ? ' on' : ''));
+  }
+
+  function updateTexts(progress) {
+    const t = CONFIG.text;
+    let countdown;
+    if (progress.daysLeft === 0) countdown = t.today;
+    else if (progress.daysLeft === 1) countdown = t.oneMoreSleep;
+    else countdown = t.daysLeft(progress.daysLeft);
+
+    $('waitText').hidden = progress.daysLeft === 0;   // "I can’t wait to see you in:" makes no sense on the day itself
+    $('countdown').textContent = countdown;
+  }
+
+  function updateGift(progress) {
+    const giftAvailable = progress.litCount >= CONFIG.giftDay;
+    if (giftAvailable) showGift(); else hideGift();
+  }
+
+  function render() {
+    const progress = getProgress();
+    const key = progress.litCount + '|' + progress.daysLeft;
+    if (key === state.lastKey) return;       // nothing changed since last time
+    state.lastKey = key;
+
+    updateLights(progress);
+    updateTexts(progress);
+    updateGift(progress);
+    if (progress.litCount >= CONFIG.totalLights) floatHearts();
+  }
+
+  /* --------------------------------------------------------------------
+     3g-2. TOGETHER COUNTER – days, hours and minutes since 15 Aug 2026
+     -------------------------------------------------------------------- */
+  function updateTogether() {
+    const s = CONFIG.togetherSince;
+    const since = new Date(s.year, s.month - 1, s.day);
+    const totalMinutes = Math.max(0, Math.floor((getNow() - since) / 60000));
+
+    $('togetherDays').textContent    = Math.floor(totalMinutes / 1440);
+    $('togetherHours').textContent   = Math.floor((totalMinutes % 1440) / 60);
+    $('togetherMinutes').textContent = totalMinutes % 60;
+  }
+
+  /* Refreshes everything that depends on the time */
+  function tick() {
+    updateTogether();
+    render();
+  }
+
+  /* --------------------------------------------------------------------
+     3h. DATE PREVIEW – lets you try other dates without waiting
+     -------------------------------------------------------------------- */
+  function setPreviewDate(value) {
+    state.previewDate = value || null;
+    state.lastKey = '';
+    tick();
+  }
+
+  function setupPreview() {
+    $('previewToggle').addEventListener('click', () => {
+      $('previewBox').hidden = !$('previewBox').hidden;
+    });
+    $('previewDate').addEventListener('change', (e) => setPreviewDate(e.target.value));
+    $('previewReset').addEventListener('click', () => {
+      $('previewDate').value = '';
+      setPreviewDate(null);
+    });
+  }
+
+  /* --------------------------------------------------------------------
+     3i. START
+     -------------------------------------------------------------------- */
+  lights = buildLights();
+  startSnow(34);
+  //setupPreview(); /* date preview is off – uncomment this and the HTML block to use it agaim*/
+
+  $('openAnniversary').addEventListener('click', () => openLetter('anniversary', $('openAnniversary')));
+  $('letterClose').addEventListener('click', closeLetter);
+  $('overlay').addEventListener('click', (e) => { if (e.target === $('overlay')) closeLetter(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('overlay').hidden) closeLetter(); });
+
+  /* Shows the photo once it has a source, and hides the heart if there is one.
+     The checks mean the page still works if you delete the heart or the photo from the HTML. */
+  const photo = $('photo');
+  const photoEmpty = $('photoEmpty');
+  if (photo && photo.getAttribute('src')) {
+    photo.hidden = false;
+    if (photoEmpty) photoEmpty.hidden = true;
+  }
+
+  tick();
+  setInterval(tick, 15000);                                    // keeps the minutes moving and changes the lights at midnight
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+})();
+</script>
+</body>
+</html>
